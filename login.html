@@ -70,10 +70,10 @@
     padding: 2rem 1rem;
   }
 
-  /* ── BACK LINK ── FIX: z-index raised above .page ── */
+  /* ── BACK LINK ── */
   .back-link {
     position: fixed; top: 24px; left: 28px;
-    z-index: 100; /* FIXED: was missing/0, now above everything */
+    z-index: 100;
     display: flex; align-items: center; gap: 8px;
     text-decoration: none;
     color: var(--text);
@@ -308,7 +308,7 @@
   .corner {
     position: fixed;
     width: 60px; height: 60px;
-    pointer-events: none; z-index: 0; /* pointer-events:none so they never block clicks */
+    pointer-events: none; z-index: 0;
   }
   .corner-tl { top: 20px; left: 20px; border-top: 1px solid var(--border2); border-left: 1px solid var(--border2); }
   .corner-tr { top: 20px; right: 20px; border-top: 1px solid var(--border2); border-right: 1px solid var(--border2); }
@@ -330,7 +330,7 @@
     transition: all 0.25s;
     letter-spacing: 0.04em;
     margin-top: 10px;
-    display: none; /* hidden unless admin selected */
+    display: none;
     box-shadow: 0 0 0 transparent;
   }
   .btn-register:hover {
@@ -487,7 +487,7 @@
 <div class="corner corner-bl"></div>
 <div class="corner corner-br"></div>
 
-<!-- BACK LINK — placed AFTER .page in DOM so it naturally stacks above, plus z-index:100 -->
+<!-- BACK LINK -->
 <a href="index.html" class="back-link">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <polyline points="15 18 9 12 15 6"/>
@@ -544,7 +544,7 @@
       </div>
     </div>
 
-    <div class="forgot-row">
+    <div class="forgot-row visible">
       <button class="btn-forgot" id="forgotBtn" onclick="openForgot()">
         Forgot password?
       </button>
@@ -554,7 +554,7 @@
       Sign in as Administrator
     </button>
 
-    <button class="btn-register" id="registerBtn" onclick="openRegister()">
+    <button class="btn-register visible" id="registerBtn" onclick="openRegister()">
       Register New Account
     </button>
 
@@ -584,7 +584,7 @@
   };
 
   function applyRoleColor(role) {
-    const c   = ROLE_COLORS[role];
+    const c    = ROLE_COLORS[role];
     const root = document.documentElement;
     root.style.setProperty('--role-accent', c.accent);
     root.style.setProperty('--role-glow',   c.glow);
@@ -631,35 +631,18 @@
     btn.innerHTML = `<span class="spinner"></span>Authenticating...`;
 
     try {
-      // Admin: hardcoded check only
-      if (currentRole === 'examination_branch') {
-        if (username === 'admin' && password === 'admin123') {
-          sessionStorage.setItem('ehas_role', currentRole);
-          sessionStorage.setItem('ehas_user', username);
-          window.location.href = REDIRECTS[currentRole];
-        } else {
-          showError();
-        }
-        return;
-      }
-
-      // Coordinator / Invigilator: check against database via API
-      try {
-      // Optional default fallback for the built-in admin account
-      if (currentRole === 'examination_branch' && username === 'admin' && password === 'admin123') {
-        sessionStorage.setItem('ehas_role', currentRole);
-        sessionStorage.setItem('ehas_user', username);
-        window.location.href = REDIRECTS[currentRole];
-        return;
-      }
-
-      // Check database for all roles (examination_branch, coordinator, invigilator)
-      const res  = await fetch('/api/login', {
+      const res = await fetch('/api/login', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ username, password, role: currentRole }),
       });
-      const json = await res.json();
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`Server returned non-JSON (${res.status})`);
+      }
 
       if (json.success) {
         sessionStorage.setItem('ehas_role', currentRole);
@@ -668,10 +651,11 @@
       } else {
         showError(json.message);
       }
-
     } catch (e) {
-      showError('Cannot reach server. Is it running?');
+      showError(e.message || 'Cannot reach server. Is it running?');
     }
+  }
+
   function showError(msg) {
     const btn = document.getElementById('signinBtn');
     const err = document.getElementById('errorMsg');
@@ -684,7 +668,6 @@
     card.offsetHeight;
     card.style.animation = 'shake 0.4s ease';
   }
-
 
   // ── REGISTER MODAL JS ──────────────────────────────────────────
   function openRegister() {
@@ -701,7 +684,7 @@
     document.getElementById('regPw').value      = '';
     document.getElementById('regConfirm').value = '';
     document.getElementById('regErr').classList.remove('show');
-    document.getElementById('regFormWrap').style.display   = '';
+    document.getElementById('regFormWrap').style.display    = '';
     document.getElementById('regSuccessWrap').style.display = 'none';
     document.getElementById('regSubmit').disabled    = false;
     document.getElementById('regSubmit').textContent = 'Register';
@@ -733,7 +716,8 @@
 
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>Creating...';
-try {
+
+    try {
       const res = await fetch('/api/users', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -754,17 +738,14 @@ try {
       } else {
         errEl.textContent = json.message || 'Registration failed.';
         errEl.classList.add('show');
-        btn.disabled = false; btn.textContent = 'Register';
+        btn.disabled = false;
+        btn.textContent = 'Register';
       }
     } catch (e) {
       errEl.textContent = e.message || 'Cannot reach server. Is it running?';
       errEl.classList.add('show');
-      btn.disabled = false; btn.textContent = 'Register';
-    }
-    } catch (e) {
-      errEl.textContent = 'Cannot reach server. Is it running?';
-      errEl.classList.add('show');
-      btn.disabled = false; btn.textContent = 'Register';
+      btn.disabled = false;
+      btn.textContent = 'Register';
     }
   }
 
@@ -774,9 +755,6 @@ try {
     document.getElementById('registerBtn').classList.toggle('visible', isAdmin);
     document.querySelector('.forgot-row').classList.toggle('visible', isAdmin);
   }
-
-
-
 
   // ── FORGOT PASSWORD JS ─────────────────────────────────────────
   function openForgot() {
@@ -815,10 +793,9 @@ try {
     btn.innerHTML = '<span class="spinner"></span>Resetting...';
 
     try {
-      // Admin is hardcoded — use dedicated admin-reset endpoint
       const endpoint = username.toLowerCase() === 'admin'
-      ? '/api/reset-admin-password'
-      : '/api/reset-password';
+        ? '/api/reset-admin-password'
+        : '/api/reset-password';
 
       const res  = await fetch(endpoint, {
         method:  'POST',
@@ -833,16 +810,16 @@ try {
       } else {
         errEl.textContent = json.message || 'Reset failed.';
         errEl.classList.add('show');
-        btn.disabled = false; btn.textContent = 'Reset Password';
+        btn.disabled = false;
+        btn.textContent = 'Reset Password';
       }
     } catch (e) {
-      errEl.textContent = 'Cannot reach server. Is it running?';
+      errEl.textContent = e.message || 'Cannot reach server. Is it running?';
       errEl.classList.add('show');
-      btn.disabled = false; btn.textContent = 'Reset Password';
+      btn.disabled = false;
+      btn.textContent = 'Reset Password';
     }
   }
-
-
 
   // ── Unified keyboard handler ──────────────────────────────────
   document.addEventListener('keydown', e => {
@@ -860,8 +837,8 @@ try {
       else                 handleLogin();
     }
   });
-
 </script>
+
 <!-- ══════════════════════════════════════
      REGISTER MODAL — Admin only
 ══════════════════════════════════════ -->
