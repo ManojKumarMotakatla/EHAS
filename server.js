@@ -198,14 +198,31 @@ app.post("/api/login", async (req, res) => {
     if (!username || !password || !role)
       return res.status(400).json({ success: false, message: "username, password, role required" });
 
-    // Admin is hardcoded — not in users table
+    // 1. Check built-in admin credentials first
     if (role === "examination_branch") {
       const adminCreds = getAdminCreds();
-    if (username === adminCreds.username && password === adminCreds.password) {
-        return res.json({ success: true, role: "examination_branch", username: "admin", redirect: "admin_dashboard.html" });
+      if (username === adminCreds.username && password === adminCreds.password) {
+        return res.json({ success: true, role: "examination_branch", username: adminCreds.username, redirect: "admin_dashboard.html" });
       }
+    }
+
+    // 2. Check database users table for all roles (examination_branch, coordinator, invigilator)
+    const user = await db.getUserByUsername(username.trim());
+    if (!user || user.password !== password || user.role !== role) {
       return res.status(401).json({ success: false, message: "Invalid credentials" });
     }
+
+    const redirects = {
+      examination_branch: "admin_dashboard.html",
+      coordinator:        "coordinator_dashboard.html",
+      invigilator:        "invig_dashboard.html"
+    };
+    res.json({ success: true, role: user.role, username: user.username, redirect: redirects[user.role] });
+
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
 
     // Coordinator / Invigilator — check users table
     const user = await db.getUserByUsername(username.trim());
