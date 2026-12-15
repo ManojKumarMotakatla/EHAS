@@ -21,10 +21,17 @@ function getAdminCreds() {
       return JSON.parse(fs.readFileSync(ADMIN_CONFIG_PATH, 'utf8'));
     }
   } catch (e) {}
-  return { username: 'admin', password: 'admin123' };
+  return {
+  username: process.env.ADMIN_USERNAME || 'admin',
+  password: process.env.ADMIN_PASSWORD || 'admin123'
+};
 }
 const app  = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
+return {
+  username: process.env.ADMIN_USERNAME || 'admin',
+  password: process.env.ADMIN_PASSWORD || 'admin123'
+};
 
 app.use(cors());
 app.use(express.json({ limit: "20mb" }));
@@ -219,27 +226,6 @@ app.post("/api/login", async (req, res) => {
 
 // ============================================
 // LOGIN ROUTE
-// ============================================
-app.post("/api/login", async (req, res) => {
-  try {
-    const { username, password, role } = req.body;
-    if (!username || !password || !role)
-      return res.status(400).json({ success: false, message: "username, password, role required" });
-
-    const user = await db.getUserByUsername(username.trim());
-
-    if (!user || user.password !== password || user.role !== role) {
-      return res.status(401).json({ success: false, message: "Invalid credentials" });
-    }
-
-    res.json({ success: true, message: "Login successful", role: user.role, username: user.username });
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-// ============================================
-// USER ROUTES
 // ============================================
 
 // Get all users
