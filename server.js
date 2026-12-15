@@ -28,10 +28,7 @@ function getAdminCreds() {
 }
 const app  = express();
 const PORT = process.env.PORT || 3000;
-return {
-  username: process.env.ADMIN_USERNAME || 'admin',
-  password: process.env.ADMIN_PASSWORD || 'admin123'
-};
+
 
 app.use(cors());
 app.use(express.json({ limit: "20mb" }));
