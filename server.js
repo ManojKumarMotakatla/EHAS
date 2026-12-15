@@ -195,14 +195,20 @@ app.delete("/api/students", async (req, res) => {
 app.post("/api/login", async (req, res) => {
   try {
     const { username, password, role } = req.body;
-    if (!username || !password || !role)
+    if (!username || !password || !role) {
       return res.status(400).json({ success: false, message: "username, password, role required" });
+    }
 
     // 1. Check built-in admin credentials first
     if (role === "examination_branch") {
       const adminCreds = getAdminCreds();
       if (username === adminCreds.username && password === adminCreds.password) {
-        return res.json({ success: true, role: "examination_branch", username: adminCreds.username, redirect: "admin_dashboard.html" });
+        return res.json({
+          success: true,
+          role: "examination_branch",
+          username: adminCreds.username,
+          redirect: "admin_dashboard.html"
+        });
       }
     }
 
@@ -217,7 +223,13 @@ app.post("/api/login", async (req, res) => {
       coordinator:        "coordinator_dashboard.html",
       invigilator:        "invig_dashboard.html"
     };
-    res.json({ success: true, role: user.role, username: user.username, redirect: redirects[user.role] });
+
+    res.json({
+      success: true,
+      role: user.role,
+      username: user.username,
+      redirect: redirects[user.role]
+    });
 
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
