@@ -644,7 +644,17 @@
       }
 
       // Coordinator / Invigilator: check against database via API
-      const res  = await fetch('http://localhost:3000/api/login', {
+      try {
+      // Optional default fallback for the built-in admin account
+      if (currentRole === 'examination_branch' && username === 'admin' && password === 'admin123') {
+        sessionStorage.setItem('ehas_role', currentRole);
+        sessionStorage.setItem('ehas_user', username);
+        window.location.href = REDIRECTS[currentRole];
+        return;
+      }
+
+      // Check database for all roles (examination_branch, coordinator, invigilator)
+      const res  = await fetch('/api/login', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ username, password, role: currentRole }),
@@ -662,8 +672,6 @@
     } catch (e) {
       showError('Cannot reach server. Is it running?');
     }
-  }
-
   function showError(msg) {
     const btn = document.getElementById('signinBtn');
     const err = document.getElementById('errorMsg');
@@ -725,14 +733,20 @@
 
     btn.disabled = true;
     btn.innerHTML = '<span class="spinner"></span>Creating...';
-
-    try {
-      const res  = await fetch('http://localhost:3000/api/users', {
+try {
+      const res = await fetch('/api/users', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body:    JSON.stringify({ username, password, role: 'examination_branch' }),
       });
-      const json = await res.json();
+      const text = await res.text();
+      let json;
+      try {
+        json = JSON.parse(text);
+      } catch {
+        throw new Error(`Server returned non-JSON (${res.status}): ${text.slice(0, 80)}`);
+      }
+
       if (json.success) {
         document.getElementById('regFormWrap').style.display    = 'none';
         document.getElementById('regSuccessWrap').style.display = 'block';
@@ -742,6 +756,11 @@
         errEl.classList.add('show');
         btn.disabled = false; btn.textContent = 'Register';
       }
+    } catch (e) {
+      errEl.textContent = e.message || 'Cannot reach server. Is it running?';
+      errEl.classList.add('show');
+      btn.disabled = false; btn.textContent = 'Register';
+    }
     } catch (e) {
       errEl.textContent = 'Cannot reach server. Is it running?';
       errEl.classList.add('show');
@@ -798,8 +817,8 @@
     try {
       // Admin is hardcoded — use dedicated admin-reset endpoint
       const endpoint = username.toLowerCase() === 'admin'
-        ? 'http://localhost:3000/api/reset-admin-password'
-        : 'http://localhost:3000/api/reset-password';
+      ? '/api/reset-admin-password'
+      : '/api/reset-password';
 
       const res  = await fetch(endpoint, {
         method:  'POST',
