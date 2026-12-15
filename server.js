@@ -243,8 +243,12 @@ app.post("/api/users", async (req, res) => {
     if (!username || !password || !role)
       return res.status(400).json({ success: false, message: "username, password, role required" });
 
-    if (!["coordinator","invigilator"].includes(role))
-      return res.status(400).json({ success: false, message: "role must be coordinator or invigilator" });
+    if (!['examination_branch', 'coordinator', 'invigilator'].includes(role)) {
+  return res.status(400).json({
+    success: false,
+    message: 'role must be examination_branch, coordinator, or invigilator'
+  });
+}
 
     if (username.length < 3)
       return res.status(400).json({ success: false, message: "Username must be at least 3 characters" });
