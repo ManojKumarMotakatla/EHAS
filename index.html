@@ -644,6 +644,16 @@
       }
 
       // Coordinator / Invigilator: check against database via API
+      try {
+      // Optional default fallback for the built-in admin account
+      if (currentRole === 'examination_branch' && username === 'admin' && password === 'admin123') {
+        sessionStorage.setItem('ehas_role', currentRole);
+        sessionStorage.setItem('ehas_user', username);
+        window.location.href = REDIRECTS[currentRole];
+        return;
+      }
+
+      // Check database for all roles (examination_branch, coordinator, invigilator)
       const res  = await fetch('/api/login', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -662,8 +672,6 @@
     } catch (e) {
       showError('Cannot reach server. Is it running?');
     }
-  }
-
   function showError(msg) {
     const btn = document.getElementById('signinBtn');
     const err = document.getElementById('errorMsg');
