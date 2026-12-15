@@ -232,9 +232,8 @@ tr:hover td{background:rgba(255,255,255,0.015);}
           <button class="btn btn-ghost btn-sm" onclick="loadResults()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.08-8.4"/></svg> Refresh
           </button>
-          <button class="btn btn-ghost btn-sm" onclick="window.open('http://localhost:3000/api/export/csv')">⬇ CSV</button>
-          <button class="btn btn-red btn-sm" onclick="window.open('http://localhost:3000/api/export/pdf')">⬇ PDF</button>
-        </div>
+          <button class="btn btn-ghost btn-sm" onclick="window.open('/api/export/csv')">⬇ CSV</button>
+<button class="btn btn-red btn-sm" onclick="window.open('/api/export/pdf')">⬇ PDF</button>
       </div>
 
       <!-- Summary stats -->
@@ -362,7 +361,7 @@ tr:hover td{background:rgba(255,255,255,0.015);}
 </div>
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 // ── AUTH CHECK ──
 const role = sessionStorage.getItem('ehas_role');
