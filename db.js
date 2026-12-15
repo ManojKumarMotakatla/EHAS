@@ -1,17 +1,20 @@
-// ============================================
-// db.js - Database Layer
-// ============================================
-
 const mysql = require("mysql2/promise");
 
 const pool = mysql.createPool({
-  host:             "localhost",
-  user:             "root",
-  password:         "k123",        // ← put your MySQL password here
-  database:         "exam_seating",
+  host:     process.env.DB_HOST     || "localhost",
+  port:     parseInt(process.env.DB_PORT || "3306"),
+  user:     process.env.DB_USER     || "root",
+  password: process.env.DB_PASSWORD || "k123",
+  database: process.env.DB_NAME     || "exam_seating",
+  // Aiven requires SSL. Set DB_SSL=true on Render, leave unset locally.
+  ssl: process.env.DB_SSL === "true"
+    ? (process.env.DB_CA
+        ? { ca: process.env.DB_CA }              // paste Aiven CA certificate here
+        : { rejectUnauthorized: false })         // works without the CA, less strict
+    : undefined,
   waitForConnections: true,
-  connectionLimit:  10,
-  queueLimit:       0,
+  connectionLimit:    10,
+  queueLimit:         0,
 });
 
 pool.getConnection()
