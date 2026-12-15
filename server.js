@@ -12,36 +12,34 @@ const fs          = require("fs");
 const db          = require("./db");
 const { runAllocationAlgorithm } = require("./allocate");
 
-
 // ── Admin credentials (can be overridden via reset) ──────────────
-const ADMIN_CONFIG_PATH = path.join(__dirname, 'admin.config.json');
+const ADMIN_CONFIG_PATH = path.join(__dirname, "admin.config.json");
 function getAdminCreds() {
   try {
     if (fs.existsSync(ADMIN_CONFIG_PATH)) {
-      return JSON.parse(fs.readFileSync(ADMIN_CONFIG_PATH, 'utf8'));
+      return JSON.parse(fs.readFileSync(ADMIN_CONFIG_PATH, "utf8"));
     }
   } catch (e) {}
   return {
-  username: process.env.ADMIN_USERNAME || 'admin',
-  password: process.env.ADMIN_PASSWORD || 'admin123'
-};
+    username: process.env.ADMIN_USERNAME || "admin",
+    password: process.env.ADMIN_PASSWORD || "admin123",
+  };
 }
+
 const app  = express();
 const PORT = process.env.PORT || 3000;
-
 
 app.use(cors());
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname,)));
+app.use(express.static(path.join(__dirname)));
 
 // ─── CSV Parser Helper ───────────────────────
-// Cleans and parses any CSV string robustly
 function parseCSV(raw) {
   const cleaned = raw
-    .replace(/^\uFEFF/, "")       // remove BOM (Excel files)
-    .replace(/\r\n/g, "\n")       // Windows CRLF
-    .replace(/\r/g, "\n")         // old Mac CR
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
     .trim();
 
   return Papa.parse(cleaned, {
@@ -59,7 +57,9 @@ function parseCSV(raw) {
 app.get("/api/halls", async (req, res) => {
   try {
     res.json({ success: true, data: await db.getAllHalls() });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post("/api/halls", async (req, res) => {
@@ -71,7 +71,9 @@ app.post("/api/halls", async (req, res) => {
       return res.status(400).json({ success: false, message: "total_rows × total_cols must be ≥ capacity" });
     await db.upsertHall(hall_id.trim(), (hall_name || hall_id).trim(), parseInt(capacity), parseInt(total_rows), parseInt(total_cols));
     res.json({ success: true, message: `Hall ${hall_id} saved` });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post("/api/halls/csv", async (req, res) => {
@@ -80,7 +82,7 @@ app.post("/api/halls/csv", async (req, res) => {
     if (!raw || !raw.trim())
       return res.status(400).json({ success: false, message: "No CSV data received." });
 
-    const { data, meta, errors: parseErr } = parseCSV(raw);
+    const { data, meta } = parseCSV(raw);
     console.log(`[halls/csv] rows=${data.length} headers=${meta.fields}`);
 
     if (!data.length)
@@ -93,7 +95,8 @@ app.post("/api/halls/csv", async (req, res) => {
       const total_cols = parseInt(row.total_cols);
       const hall_id    = (row.hall_id || "").trim();
       if (!hall_id || isNaN(capacity) || isNaN(total_rows) || isNaN(total_cols)) {
-        errors.push(`Skipped invalid row: ${JSON.stringify(row)}`); continue;
+        errors.push(`Skipped invalid row: ${JSON.stringify(row)}`);
+        continue;
       }
       halls.push({ hall_id, hall_name: (row.hall_name || hall_id).trim(), capacity, total_rows, total_cols });
     }
@@ -112,7 +115,9 @@ app.delete("/api/halls/:hall_id", async (req, res) => {
   try {
     await db.deleteHall(req.params.hall_id);
     res.json({ success: true, message: `Hall ${req.params.hall_id} deleted` });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 // ============================================
@@ -125,7 +130,9 @@ app.get("/api/students", async (req, res) => {
       db.getAllStudents(), db.getTotalStudentCount(), db.getStudentCountBySubject()
     ]);
     res.json({ success: true, total, bySubject, data: students });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post("/api/students", async (req, res) => {
@@ -137,7 +144,9 @@ app.post("/api/students", async (req, res) => {
     if (!result.inserted)
       return res.status(409).json({ success: false, message: `Duplicate student ID: ${student_id}` });
     res.json({ success: true, message: "Student added" });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.post("/api/students/csv", async (req, res) => {
@@ -157,7 +166,10 @@ app.post("/api/students/csv", async (req, res) => {
       const sid  = (row.student_id   || "").trim();
       const name = (row.student_name || "").trim();
       const sub  = (row.subject_code || "").trim();
-      if (!sid || !name || !sub) { parseErrors.push(`Missing fields: ${JSON.stringify(row)}`); continue; }
+      if (!sid || !name || !sub) {
+        parseErrors.push(`Missing fields: ${JSON.stringify(row)}`);
+        continue;
+      }
       students.push({ student_id: sid, student_name: name, subject_code: sub.toUpperCase() });
     }
 
@@ -187,11 +199,15 @@ app.delete("/api/students", async (req, res) => {
     await db.clearAllocations();
     await db.clearStudents();
     res.json({ success: true, message: "All students and allocations cleared" });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
+
 // ============================================
 // AUTH ROUTE
 // ============================================
+
 app.post("/api/login", async (req, res) => {
   try {
     const { username, password, role } = req.body;
@@ -207,7 +223,7 @@ app.post("/api/login", async (req, res) => {
           success: true,
           role: "examination_branch",
           username: adminCreds.username,
-          redirect: "admin_dashboard.html"
+          redirect: "admin_dashboard.html",
         });
       }
     }
@@ -221,40 +237,24 @@ app.post("/api/login", async (req, res) => {
     const redirects = {
       examination_branch: "admin_dashboard.html",
       coordinator:        "coordinator_dashboard.html",
-      invigilator:        "invig_dashboard.html"
+      invigilator:        "invig_dashboard.html",
     };
 
     res.json({
       success: true,
       role: user.role,
       username: user.username,
-      redirect: redirects[user.role]
+      redirect: redirects[user.role],
     });
-
-  } catch (err) {
-    res.status(500).json({ success: false, message: err.message });
-  }
-});
-
-    // Coordinator / Invigilator — check users table
-    const user = await db.getUserByUsername(username.trim());
-    if (!user || user.password !== password || user.role !== role) {
-      return res.status(401).json({ success: false, message: "Invalid credentials" });
-    }
-
-    const redirect = role === "coordinator" ? "coordinator.html" : "invig_dashboard.html";
-    res.json({ success: true, role: user.role, username: user.username, redirect });
-
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
 // ============================================
-// LOGIN ROUTE
+// USER MANAGEMENT ROUTES
 // ============================================
 
-// Get all users
 app.get("/api/users", async (req, res) => {
   try {
     const users = await db.getAllUsers();
@@ -264,7 +264,6 @@ app.get("/api/users", async (req, res) => {
   }
 });
 
-// Create user
 app.post("/api/users", async (req, res) => {
   try {
     const { username, password, role } = req.body;
@@ -272,12 +271,12 @@ app.post("/api/users", async (req, res) => {
     if (!username || !password || !role)
       return res.status(400).json({ success: false, message: "username, password, role required" });
 
-    if (!['examination_branch', 'coordinator', 'invigilator'].includes(role)) {
-  return res.status(400).json({
-    success: false,
-    message: 'role must be examination_branch, coordinator, or invigilator'
-  });
-}
+    if (!["examination_branch", "coordinator", "invigilator"].includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "role must be examination_branch, coordinator, or invigilator",
+      });
+    }
 
     if (username.length < 3)
       return res.status(400).json({ success: false, message: "Username must be at least 3 characters" });
@@ -291,13 +290,11 @@ app.post("/api/users", async (req, res) => {
 
     await db.createUser(username.trim(), password, role);
     res.json({ success: true, message: "User created successfully" });
-
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// Reset admin password (admin is hardcoded — saved to admin.config.json)
 app.post("/api/reset-admin-password", async (req, res) => {
   try {
     const { username, newPassword } = req.body;
@@ -314,7 +311,6 @@ app.post("/api/reset-admin-password", async (req, res) => {
   }
 });
 
-// Reset password
 app.post("/api/reset-password", async (req, res) => {
   try {
     const { username, newPassword } = req.body;
@@ -332,7 +328,6 @@ app.post("/api/reset-password", async (req, res) => {
   }
 });
 
-// Delete user
 app.delete("/api/users/:id", async (req, res) => {
   try {
     const result = await db.deleteUser(parseInt(req.params.id));
@@ -343,6 +338,7 @@ app.delete("/api/users/:id", async (req, res) => {
     res.status(500).json({ success: false, message: err.message });
   }
 });
+
 // ============================================
 // ALLOCATION ROUTES
 // ============================================
@@ -364,15 +360,36 @@ app.post("/api/allocate", async (req, res) => {
 
     const duration = Date.now() - startTime;
     const status   = unallocated.length === 0 ? "SUCCESS" : "PARTIAL";
-    await db.insertAllocationLog({ total_students: totalStudents, total_allocated: allocations.length, total_unallocated: unallocated.length, constraint_violations: violations, duration_ms: duration, status, message: `Done in ${duration}ms` });
+    await db.insertAllocationLog({
+      total_students: totalStudents,
+      total_allocated: allocations.length,
+      total_unallocated: unallocated.length,
+      constraint_violations: violations,
+      duration_ms: duration,
+      status,
+      message: `Done in ${duration}ms`,
+    });
 
-    res.json({ success: true, total_students: totalStudents, total_allocated: allocations.length, total_unallocated: unallocated.length, constraint_violations: violations, duration_ms: duration, status });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+    res.json({
+      success: true,
+      total_students: totalStudents,
+      total_allocated: allocations.length,
+      total_unallocated: unallocated.length,
+      constraint_violations: violations,
+      duration_ms: duration,
+      status,
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.get("/api/allocations", async (req, res) => {
-  try { res.json({ success: true, data: await db.getAllAllocations() }); }
-  catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  try {
+    res.json({ success: true, data: await db.getAllAllocations() });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.get("/api/allocations/hall/:hall_id", async (req, res) => {
@@ -382,32 +399,47 @@ app.get("/api/allocations/hall/:hall_id", async (req, res) => {
     const allocations = await db.getAllocationsByHall(req.params.hall_id);
     const grid = Array.from({ length: hall.total_rows }, (_, r) =>
       Array.from({ length: hall.total_cols }, (_, c) => {
-        const s = allocations.find(a => a.seat_row === r+1 && a.seat_col === c+1);
-        return s ? { occupied:true, student_id:s.student_id, student_name:s.student_name, subject_code:s.subject_code, seat_label:s.seat_label } : { occupied:false };
+        const s = allocations.find(a => a.seat_row === r + 1 && a.seat_col === c + 1);
+        return s
+          ? { occupied: true, student_id: s.student_id, student_name: s.student_name, subject_code: s.subject_code, seat_label: s.seat_label }
+          : { occupied: false };
       })
     );
     res.json({ success: true, hall, grid });
-  } catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.get("/api/allocations/unallocated", async (req, res) => {
-  try { const d = await db.getUnallocatedStudents(); res.json({ success:true, total:d.length, data:d }); }
-  catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  try {
+    const d = await db.getUnallocatedStudents();
+    res.json({ success: true, total: d.length, data: d });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.get("/api/allocations/subject-distribution", async (req, res) => {
-  try { res.json({ success: true, data: await db.getSubjectPerHall() }); }
-  catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  try {
+    res.json({ success: true, data: await db.getSubjectPerHall() });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 app.get("/api/allocations/summary", async (req, res) => {
-  try { res.json({ success: true, data: await db.getHallSummary() }); }
-  catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  try {
+    res.json({ success: true, data: await db.getHallSummary() });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 // ============================================
 // EXPORT ROUTES
 // ============================================
+
 app.get("/api/export/pdf", async (req, res) => {
   try {
     const halls = await db.getAllHalls();
@@ -439,12 +471,7 @@ app.get("/api/export/pdf", async (req, res) => {
       }
     }
 
-    function truncate(str, max) {
-      return str.length > max ? str.slice(0, max - 1) + "…" : str;
-    }
-
     // ===== HEADER =====
-
     doc.fontSize(16)
       .font("Helvetica-Bold")
       .text("Exam Seating Chart", LEFT, y);
@@ -468,95 +495,88 @@ app.get("/api/export/pdf", async (req, res) => {
     y += 15;
 
     // ===== HALLS =====
-
     let isFirstHall = true;
 
-for (const hall of halls) {
+    for (const hall of halls) {
+      if (!isFirstHall) {
+        doc.addPage();
+        y = LEFT;
+      }
+      isFirstHall = false;
 
-  // 👉 Every hall starts on new page
-  if (!isFirstHall) {
-    doc.addPage();
-    y = LEFT;
-  }
-  isFirstHall = false;
+      const allocs = await db.getAllocationsByHall(hall.hall_id);
 
-  const allocs = await db.getAllocationsByHall(hall.hall_id);
+      doc.fontSize(14)
+        .font("Helvetica-Bold")
+        .text(`Hall: ${hall.hall_id} (${hall.hall_name})`, LEFT, y);
+      y += 16;
 
-  doc.fontSize(14)
-    .font("Helvetica-Bold")
-    .text(`Hall: ${hall.hall_id} (${hall.hall_name})`, LEFT, y);
-  y += 16;
+      doc.fontSize(9)
+        .font("Helvetica")
+        .text(
+          `Capacity: ${hall.capacity} | Rows: ${hall.total_rows} | Cols: ${hall.total_cols} | Filled: ${allocs.length}`,
+          LEFT,
+          y
+        );
+      y += 20;
 
-  doc.fontSize(9)
-    .font("Helvetica")
-    .text(
-      `Capacity: ${hall.capacity} | Rows: ${hall.total_rows} | Cols: ${hall.total_cols} | Filled: ${allocs.length}`,
-      LEFT,
-      y
-    );
-  y += 20;
+      const seatMap = {};
+      for (const a of allocs) {
+        seatMap[`${a.seat_row}-${a.seat_col}`] = a;
+      }
 
-  const seatMap = {};
-  for (const a of allocs) {
-    seatMap[`${a.seat_row}-${a.seat_col}`] = a;
-  }
+      const LABEL_W = 20;
+      const CELL_H = 28;
+      const usableWidth = doc.page.width - LEFT * 2 - LABEL_W - 2;
+      const CELL_W = Math.floor(usableWidth / hall.total_cols);
 
-  const LABEL_W = 20;
-  const CELL_H = 28;
-  const usableWidth = doc.page.width - LEFT * 2 - LABEL_W - 2;
-  const CELL_W = Math.floor(usableWidth / hall.total_cols);
-
-  for (let r = 1; r <= hall.total_rows; r++) {
-
-    doc.fontSize(6)
-      .font("Helvetica-Bold")
-      .text(`R${r}`, LEFT, y + 10, {
-        width: LABEL_W,
-        align: "right",
-      });
-
-    for (let c = 1; c <= hall.total_cols; c++) {
-      const x = LEFT + LABEL_W + 2 + (c - 1) * CELL_W;
-      const seat = seatMap[`${r}-${c}`];
-
-      doc.rect(x, y, CELL_W - 2, CELL_H).stroke();
-
-      if (seat) {
+      for (let r = 1; r <= hall.total_rows; r++) {
         doc.fontSize(6)
           .font("Helvetica-Bold")
-          .text(seat.subject_code, x + 2, y + 2, {
-            width: CELL_W - 4,
-            align: "center",
+          .text(`R${r}`, LEFT, y + 10, {
+            width: LABEL_W,
+            align: "right",
           });
 
-        doc.fontSize(5)
-          .font("Helvetica")
-          .text(seat.student_id, x + 2, y + 10, {
-            width: CELL_W - 4,
-            align: "center",
-          });
+        for (let c = 1; c <= hall.total_cols; c++) {
+          const x = LEFT + LABEL_W + 2 + (c - 1) * CELL_W;
+          const seat = seatMap[`${r}-${c}`];
 
-        doc.fontSize(5)
-          .text(seat.student_name.substring(0, 14), x + 2, y + 18, {
-            width: CELL_W - 4,
-            align: "center",
-          });
+          doc.rect(x, y, CELL_W - 2, CELL_H).stroke();
+
+          if (seat) {
+            doc.fontSize(6)
+              .font("Helvetica-Bold")
+              .text(seat.subject_code, x + 2, y + 2, {
+                width: CELL_W - 4,
+                align: "center",
+              });
+
+            doc.fontSize(5)
+              .font("Helvetica")
+              .text(seat.student_id, x + 2, y + 10, {
+                width: CELL_W - 4,
+                align: "center",
+              });
+
+            doc.fontSize(5)
+              .text(seat.student_name.substring(0, 14), x + 2, y + 18, {
+                width: CELL_W - 4,
+                align: "center",
+              });
+          }
+        }
+
+        y += CELL_H + 2;
+
+        if (y + CELL_H > doc.page.height - 40) {
+          doc.addPage();
+          y = LEFT;
+        }
       }
     }
 
-    y += CELL_H + 2;
-
-    // Prevent overflow inside same hall
-    if (y + CELL_H > doc.page.height - 40) {
-      doc.addPage();
-      y = LEFT;
-    }
-  }
-}
-
-
     // ===== UNALLOCATED =====
-
     if (unallocated.length > 0) {
       doc.addPage();
       y = LEFT;
@@ -585,7 +605,6 @@ for (const hall of halls) {
     }
 
     doc.end();
-
   } catch (err) {
     console.error("PDF error:", err);
     res.status(500).json({ success: false, message: err.message });
@@ -595,15 +614,20 @@ for (const hall of halls) {
 // ============================================
 // LOGS
 // ============================================
+
 app.get("/api/logs", async (req, res) => {
-  try { res.json({ success: true, data: await db.getAllLogs() }); }
-  catch (err) { res.status(500).json({ success: false, message: err.message }); }
+  try {
+    res.json({ success: true, data: await db.getAllLogs() });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
 });
 
 // ============================================
 // PDF Color Helper
 // ============================================
-const PDF_COLORS = ["#FFDDC1","#C1E1FF","#C1FFCF","#FFF4C1","#EAC1FF","#FFC1C1","#C1FFF4","#FFE4C1"];
+
+const PDF_COLORS = ["#FFDDC1", "#C1E1FF", "#C1FFCF", "#FFF4C1", "#EAC1FF", "#FFC1C1", "#C1FFF4", "#FFE4C1"];
 const colorMap = {};
 let ci = 0;
 
@@ -617,5 +641,6 @@ function pdfColor(code) {
 // ============================================
 // START
 // ============================================
+
 app.listen(PORT, () => console.log(`🚀 Server running → http://localhost:${PORT}`));
 module.exports = app;
