@@ -585,8 +585,8 @@ tr:hover td{background:rgba(255,255,255,0.015);}
           </div>
           <div style="display:flex;gap:10px;margin-top:8px;">
             <button class="btn btn-teal" onclick="showSection('results')">🗺 View Seating Chart</button>
-            <button class="btn btn-ghost" onclick="window.open('http://localhost:3000/api/export/csv')">⬇ Download CSV</button>
-            <button class="btn btn-ghost" onclick="window.open('http://localhost:3000/api/export/pdf')">⬇ Download PDF</button>
+           <button class="btn btn-ghost" onclick="window.open('/api/export/csv')">⬇ Download CSV</button>
+<button class="btn btn-ghost" onclick="window.open('/api/export/pdf')">⬇ Download PDF</button>
           </div>
         </div>
       </div>
@@ -602,8 +602,8 @@ tr:hover td{background:rgba(255,255,255,0.015);}
           <h2>Results</h2>
         </div>
         <div class="page-header-right">
-          <button class="btn btn-ghost btn-sm" onclick="window.open('http://localhost:3000/api/export/csv')">⬇ CSV</button>
-          <button class="btn btn-red btn-sm" onclick="window.open('http://localhost:3000/api/export/pdf')">⬇ PDF</button>
+         <button class="btn btn-ghost btn-sm" onclick="window.open('/api/export/csv')">⬇ CSV</button>
+<button class="btn btn-red btn-sm" onclick="window.open('/api/export/pdf')">⬇ PDF</button>          
         </div>
       </div>
 
@@ -809,7 +809,7 @@ tr:hover td{background:rgba(255,255,255,0.015);}
 </div><!-- /app -->
 
 <script>
-const API = 'http://localhost:3000/api';
+const API = '/api';
 
 // ── AUTH CHECK ──
 const role = sessionStorage.getItem('ehas_role');
